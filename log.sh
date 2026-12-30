@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 log() {
-	while getopts 'd:x:p' opt; do
+	local OPTIND=1 opt alt_stdin=''
+	while getopts 'u:' opt; do
 		case ${opt} in
 		# Does NOT imply reading from stdin
 		u)
-			if [[ ! "${OPTARG}" =~ ^[0-9]$ ]]; then
-				log e 'invalid file descriptor, must be a positive integer.'
+			if [[ ! "${OPTARG}" =~ ^[0-9]+$ ]]; then
+				log e 'invalid file descriptor, must be a non-negative integer.'
 				return 2
-			elif [[ ! -e "/dev/self/fd/${OPTARG}" ]]
+			elif [[ ! -e "/dev/fd/${OPTARG}" ]]; then
 				log e 'invalid file descriptor; it must be open.'
 				return 3
 			fi
@@ -18,6 +19,7 @@ log() {
 			;;
 		esac
 	done
+	shift "$((OPTIND - 1))"
 	if [[ -n ${FUNCNAME[1]} && ${FUNCNAME[1]} != 'main' && ${FUNCNAME[1]} != 'source' ]]; then
 		local _BASH_LIB_LOG_BASE_NAME="${FUNCNAME[1]}"
 	elif [[ -z ${_BASH_LIB_LOG_BASE_NAME} && -n ${BASH_SOURCE[1]} ]]; then
@@ -33,10 +35,10 @@ log() {
 	shift 1
 	if [[ -n ${1} ]]; then
 		input=("${@}")
-	elif ((alt_stdin)); then
-		mapfile -t input <"/dev/self/fd/${alt_stdin}"
-	elif [[ ! -t 0 ]]
-		mapfile -t input </dev/stdin
+	elif [[ -n ${alt_stdin} ]]; then
+		mapfile -t -u "${alt_stdin}" input
+	elif [[ ! -t 0 ]]; then
+		mapfile -t input
 	fi
 	#
 	# If no input, silently return with success.
