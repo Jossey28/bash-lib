@@ -20,20 +20,20 @@ log() {
 		esac
 	done
 	shift "$((OPTIND - 1))"
-	if [[ -n ${FUNCNAME[1]} && ${FUNCNAME[1]} != 'main' && ${FUNCNAME[1]} != 'source' ]]; then
+	if [[ -n ${FUNCNAME[1]:-} && ${FUNCNAME[1]} != 'main' && ${FUNCNAME[1]} != 'source' ]]; then
 		local _BASH_LIB_LOG_BASE_NAME="${FUNCNAME[1]}"
-	elif [[ -z ${_BASH_LIB_LOG_BASE_NAME} && -n ${BASH_SOURCE[1]} ]]; then
+	elif [[ -z ${_BASH_LIB_LOG_BASE_NAME:-} && -n ${BASH_SOURCE[1]:-} ]]; then
 		local _BASH_LIB_LOG_BASE_NAME="${BASH_SOURCE[1]##*/}"
-	elif [[ -z ${_BASH_LIB_LOG_BASE_NAME} ]]; then
-		_BASH_LIB_LOG_BASE_NAME="${0##*/}"
+	elif [[ -z ${_BASH_LIB_LOG_BASE_NAME:-} ]]; then
+		local _BASH_LIB_LOG_BASE_NAME="${0##*/}"
 	fi
-	[[ ${FUNCNAME[0]}${FUNCNAME[1]}${FUNCNAME[2]} == "${FUNCNAME[0]}${FUNCNAME[0]}${FUNCNAME[0]}" ]] &&
+	[[ ${FUNCNAME[0]}${FUNCNAME[1]:-}${FUNCNAME[2]:-} == "${FUNCNAME[0]}${FUNCNAME[0]}${FUNCNAME[0]}" ]] &&
 		echo "${ansii[rev]}${ansii[red]}E: ${_BASH_LIB_LOG_BASE_NAME}: recursive error detected.${ansii[reset]}" >&2 && return 1
 	#
 	# Catch positional arguments (or stdin if none found)
-	local type="${1}" input=()
+	local type="${1:-}" input=()
 	shift 1
-	if [[ -n ${1} ]]; then
+	if (($#)); then
 		input=("${@}")
 	elif [[ -n ${alt_stdin} ]]; then
 		mapfile -t -u "${alt_stdin}" input
