@@ -17,7 +17,13 @@ ufpm() {
 					result="$(dpkg -S -- "${path#/usr}" 2>/dev/null)" || result=''
 				fi
 			fi
-			result="${result%%[:,]*}"
+			# dpkg can list several owners on one line or return several matches.
+			if [[ ${result} != *$'\n'* && ${result} == *': '* ]]; then
+				result="${result%%:*}"
+				[[ ${result} != *,* ]] || result=''
+			else
+				result=''
+			fi
 			;;
 		'dnf'|'yum')
 			result="$(rpm -qf --qf '%{NAME}\n' -- "${path}" 2>/dev/null)" || result=''
